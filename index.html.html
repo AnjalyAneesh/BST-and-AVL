@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>BST and AVL Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: title, controls, wide tree canvas, then narration + code side by side, then concept notes */
+:root{--bg:#eef2f6;--panel:#fff;--fg:#16233a;--muted:#55657f;--line:#cbd5e3;--accent:#2f54d6;--on:#fff;--visit:#f2b01e;--found:#12805c;--bad:#c2384a;--ink:#16233a;
+--display:"Bricolage Grotesque",system-ui,sans-serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--panel:#182235;--fg:#e6ecf7;--muted:#9aa9c4;--line:#304060;--accent:#8aa4ff;--on:#0f1624;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1624;--panel:#182235;--fg:#e6ecf7;--muted:#9aa9c4;--line:#304060;--accent:#8aa4ff;--on:#0f1624;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body)}
+main{max-width:1040px;margin:auto;padding-block:28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+h1{font:800 clamp(30px,6vw,48px)/1.05 var(--display);margin:0 0 6px}
+h2{font:600 19px var(--display);margin:0 0 8px}
+p{margin:0;max-width:65ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row+.row{margin-top:10px}
+button,input[type=text]{font:600 14px var(--body);border-radius:6px;border:1px solid var(--line);padding:8px 13px;background:var(--panel);color:var(--fg)}
+input[type=text]{font-family:var(--mono);width:190px;max-width:100%;background:var(--bg)}
+button{cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--visit);outline-offset:2px}
+.tag{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;font:500 13px var(--mono);color:var(--muted)}
+.stats b{color:var(--fg);font-variant-numeric:tabular-nums}
+#stage,.scroll{overflow-x:auto;margin-top:8px}
+.mode{flex:1 1 180px;font-size:16px;padding:12px}
+.mode[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.bf{font:700 10px var(--mono);fill:var(--muted);text-anchor:middle}
+.bf.bad{fill:var(--bad);font-size:12px}
+svg{display:block;margin:auto}
+.edge{stroke:var(--line);stroke-width:2}
+.side{font:700 10px var(--mono);fill:var(--muted)}
+.node circle{fill:var(--panel);stroke:var(--accent);stroke-width:2.5;transition:fill .2s,stroke .2s}
+.node text{font:700 13px var(--mono);fill:var(--fg);text-anchor:middle;dominant-baseline:central}
+.node{cursor:pointer}
+.node.visit circle{fill:var(--visit);stroke:var(--visit)}
+.node.found circle{fill:var(--found);stroke:var(--found)}
+.node.remove circle{fill:var(--bad);stroke:var(--bad)}
+.node.visit text{fill:var(--ink)}
+.node.found text,.node.remove text{fill:#fff}
+#msg{font-weight:600;min-height:3.2em}
+#out{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#out span{font:700 13px var(--mono);border:1px solid var(--line);border-radius:5px;padding:2px 8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+pre{margin:0;overflow-x:auto;font:500 12.5px/1.7 var(--mono)}
+pre div{padding:0 8px;white-space:pre;border-radius:4px}
+pre div.on{background:var(--visit);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{font-family:var(--mono)} td:first-child{font-family:var(--body)}
+.rule{font:700 clamp(14px,3.6vw,18px) var(--mono);margin-top:12px;color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>BST and AVL Tree Lab</h1>
+  <p>Build a tree and watch every comparison. Smaller values go left, larger values go right, at every node. An AVL tree follows the same rule and also rotates to stay balanced.</p>
+  <p class="rule">left subtree &lt; node &lt; right subtree</p>
+</header>
+<div class="row" role="group" aria-label="Tree type">
+  <button type="button" class="mode" id="mBST" aria-pressed="true">Binary search tree</button>
+  <button type="button" class="mode" id="mAVL" aria-pressed="false">AVL tree</button>
+</div>
+
+<section class="panel" aria-label="Controls">
+  <form class="row" id="form">
+    <input type="text" id="val" placeholder="e.g. 42 or 8, 3, 10" aria-label="Value or list of values" autocomplete="off">
+    <button class="primary" data-op="insert" type="submit">Insert</button>
+    <button data-op="search" type="button">Search</button>
+    <button data-op="delete" type="button">Delete</button>
+    <button data-op="min" type="button">Find min</button>
+    <button data-op="max" type="button">Find max</button>
+  </form>
+  <div class="row"><span class="tag">Traverse</span>
+    <button data-op="in">Inorder</button><button data-op="pre">Preorder</button><button data-op="post">Postorder</button><button data-op="level">Level order</button>
+  </div>
+  <div class="row" id="rot" hidden><span class="tag">Rotation demos</span>
+    <button data-op="LL">LL case</button><button data-op="RR">RR case</button><button data-op="LR">LR case</button><button data-op="RL">RL case</button>
+  </div>
+  <div class="row"><span class="tag">Tree</span>
+    <button data-op="random">Random</button><button data-op="skew">Skewed example</button><button data-op="balance">Balance</button><button data-op="clear">Clear</button>
+    <label class="row">Speed <input type="range" id="speed" min="1" max="10" value="5"></label>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="stats"><span>Nodes <b id="sN"></b></span><span>Height (levels) <b id="sH"></b></span><span>Leaves <b id="sL"></b></span><span>Shortest possible height <b id="sB"></b></span></div>
+  <div id="stage"><svg id="svg" role="img" aria-label="Binary search tree diagram"></svg></div>
+  <p class="tag">Tip: click a node to put its value in the box</p>
+</section>
+
+<div class="two">
+  <section class="panel"><h2>What is happening</h2><p id="msg" aria-live="polite"></p><div id="out"></div></section>
+  <section class="panel"><h2 id="codeTitle">Code</h2><pre id="code"></pre></section>
+</div>
+
+<section class="panel"><h2>BST and AVL side by side</h2>
+  <p>Both trees receive the same values in the same order.</p>
+  <div class="row" style="margin-top:10px"><input type="text" id="cmp" value="10, 20, 30, 40, 50, 25" aria-label="Values to compare" style="width:320px"><button type="button" id="cmpGo">Compare</button></div>
+  <p id="cmpErr" aria-live="polite"></p>
+  <div class="two" style="margin-top:10px">
+    <div style="min-width:0"><div class="stats">BST height <b id="hB"></b></div><div class="scroll"><svg id="sb" role="img" aria-label="BST result"></svg></div></div>
+    <div style="min-width:0"><div class="stats">AVL height <b id="hA"></b></div><div class="scroll"><svg id="sa" role="img" aria-label="AVL result"></svg></div></div>
+  </div>
+</section>
+
+<section class="panel"><h2>AVL trees</h2>
+  <p>An AVL tree is a self-balancing BST, named after Adelson-Velsky and Landis (1962). Each node has a <b>balance factor</b>: height of left subtree minus height of right subtree. It must stay at -1, 0 or +1. After an insert or delete, the tree walks back up and rotates any node that breaks this rule.</p>
+  <div style="overflow-x:auto;margin-top:10px"><table>
+    <tr><th>Case</th><th>Where the extra height is</th><th>Fix</th></tr>
+    <tr><td>LL</td><td>Left child's left side</td><td>Rotate right</td></tr>
+    <tr><td>RR</td><td>Right child's right side</td><td>Rotate left</td></tr>
+    <tr><td>LR</td><td>Left child's right side</td><td>Rotate child left, then node right</td></tr>
+    <tr><td>RL</td><td>Right child's left side</td><td>Rotate child right, then node left</td></tr>
+  </table></div>
+</section>
+
+<div class="two">
+  <section class="panel"><h2>The BST concept</h2>
+    <p>A binary search tree (BST) is a binary tree: each node has at most two children. Its ordering rule lets you discard a whole subtree with each comparison.</p>
+    <p style="margin-top:8px"><b>Root</b> is the top node. A <b>leaf</b> has no children. <b>Height</b> here counts the levels.</p>
+    <p style="margin-top:8px"><b>Deleting</b> has three cases: remove a leaf; replace a one-child node with its child; for two children, copy in the inorder successor (smallest value on the right), then remove that successor.</p>
+    <p style="margin-top:8px"><b>Inorder traversal</b> always lists the values in sorted order.</p>
+  </section>
+  <section class="panel"><h2>Time complexity</h2>
+    <div style="overflow-x:auto"><table><tr><th>Operation</th><th>BST average</th><th>BST worst</th><th>AVL worst</th></tr>
+    <tr><td>Search</td><td>O(log n)</td><td>O(n)</td><td>O(log n)</td></tr><tr><td>Insert</td><td>O(log n)</td><td>O(n)</td><td>O(log n)</td></tr><tr><td>Delete</td><td>O(log n)</td><td>O(n)</td><td>O(log n)</td></tr><tr><td>Traversal</td><td>O(n)</td><td>O(n)</td><td>O(n)</td></tr></table></div>
+    <p style="margin-top:10px">Load <b>Skewed example</b> in each mode and search for 70 to feel the difference.</p>
+  </section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const CODE={
+insert:["function insert(node, v) {","  if (node === null) return new Node(v);","  if (v < node.value)","    node.left = insert(node.left, v);","  else if (v > node.value)","    node.right = insert(node.right, v);","  return node;   // duplicates ignored","}"],
+search:["function search(node, v) {","  while (node !== null) {","    if (v === node.value) return node;","    node = v < node.value ? node.left","                          : node.right;","  }","  return null;","}"],
+delete:["function remove(node, v) {","  if (!node) return null;","  if (v < node.value) node.left = remove(node.left, v);","  else if (v > node.value) node.right = remove(node.right, v);","  else {","    if (!node.left) return node.right;","    if (!node.right) return node.left;","    let s = node.right;","    while (s.left) s = s.left;","    node.value = s.value;","    node.right = remove(node.right, s.value);","  }","  return node;","}"],
+min:["function findMin(node) {","  while (node.left) node = node.left;","  return node.value;","}"],
+max:["function findMax(node) {","  while (node.right) node = node.right;","  return node.value;","}"],
+in:["function inorder(n) {","  if (!n) return;","  inorder(n.left);","  visit(n);","  inorder(n.right);","}"],
+pre:["function preorder(n) {","  if (!n) return;","  visit(n);","  preorder(n.left);","  preorder(n.right);","}"],
+post:["function postorder(n) {","  if (!n) return;","  postorder(n.left);","  postorder(n.right);","  visit(n);","}"],
+level:["function levelOrder(root) {","  const queue = root ? [root] : [];","  while (queue.length) {","    const n = queue.shift();","    visit(n);","    if (n.left) queue.push(n.left);","    if (n.right) queue.push(n.right);","  }","}"]};
+CODE.avl=["function rebalance(node) {","  const bf = h(node.left) - h(node.right);","  if (bf > 1) {","    if (balance(node.left) < 0)          // LR","      node.left = rotateLeft(node.left);","    return rotateRight(node);            // LL","  }","  if (bf < -1) {","    if (balance(node.right) > 0)         // RL","      node.right = rotateRight(node.right);","    return rotateLeft(node);             // RR","  }","  return node;","}","","function rotateRight(y) {","  const x = y.left;","  y.left = x.right;","  x.right = y;","  return x;","}","","function rotateLeft(x) {","  const y = x.right;","  x.right = y.left;","  y.left = x;","  return y;","}"];
+const NAMES={avl:"AVL rebalance",insert:"Insert",search:"Search",delete:"Delete",min:"Find minimum",max:"Find maximum",in:"Inorder traversal",pre:"Preorder traversal",post:"Postorder traversal",level:"Level order traversal"};
+const MAX=40;
+let mode="bst",root=null,uid=0,busy=false,pos=new Map(),frame=0;
+const make=v=>({v,l:null,r:null,id:++uid});
+const sleep=()=>new Promise(r=>setTimeout(r,1300-$("speed").value*115));
+const say=t=>$("msg").textContent=t;
+function showCode(k){$("codeTitle").textContent=NAMES[k]+" code";$("code").replaceChildren(...CODE[k].map(s=>{const d=document.createElement("div");d.textContent=s;return d}))}
+const line=i=>[...$("code").children].forEach((d,j)=>d.classList.toggle("on",i===j));
+const el=n=>document.querySelector(`[data-id="${n.id}"]`);
+const mark=(n,c)=>{const e=el(n);if(e)e.setAttribute("class","node "+c)};
+const unmark=()=>document.querySelectorAll(".node").forEach(e=>e.setAttribute("class","node"));
+const height=n=>n?1+Math.max(height(n.l),height(n.r)):0;
+function inList(n,a=[]){if(n){inList(n.l,a);a.push(n);inList(n.r,a)}return a}
+const bf=n=>n?height(n.l)-height(n.r):0;
+function rotate(n,dir){const k=dir==="r"?"l":"r",o=dir==="r"?"r":"l",c=n[k];n[k]=c[o];c[o]=n;return c}
+function fix(n){const b=bf(n);if(b>1){if(bf(n.l)<0)n.l=rotate(n.l,"l");return rotate(n,"r")}if(b<-1){if(bf(n.r)>0)n.r=rotate(n.r,"r");return rotate(n,"l")}return n}
+function avlAdd(n,v){if(!n)return make(v);if(v<n.v)n.l=avlAdd(n.l,v);else if(v>n.v)n.r=avlAdd(n.r,v);return fix(n)}
+async function rebalance(path){
+  for(let i=path.length-1;i>=0;i--){
+    let n=path[i];const p=path[i-1],side=p&&(p.l===n?"l":"r"),b=bf(n);
+    const put=x=>{if(!p)root=x;else p[side]=x;n=x};
+    showCode("avl");line(1);unmark();mark(n,"visit");say(`Check ${n.v}: balance factor is ${b}.`);await sleep();
+    if(Math.abs(b)<2)continue;
+    const L=b>1,child=L?n.l:n.r,double=L?bf(child)<0:bf(child)>0,name=L?(double?"LR":"LL"):(double?"RL":"RR");
+    mark(n,"remove");say(`${n.v} is unbalanced (${b}). This is the ${name} case.`);await sleep();await sleep();
+    if(double){
+      line(L?4:9);if(L)n.l=rotate(child,"l");else n.r=rotate(child,"r");draw();
+      say(`${name}: first rotate ${child.v} ${L?"left":"right"}.`);await sleep();await sleep();
+    }
+    line(L?5:10);const old=n.v;put(rotate(n,L?"r":"l"));draw();mark(n,"found");
+    say(`Rotate ${old} ${L?"right":"left"}. ${n.v} moves up and this subtree is balanced.`);await sleep();await sleep();
+  }
+}
+function plainInsert(v){let n=make(v);if(!root){root=n;return true}let c=root;for(;;){if(v===c.v)return false;const k=v<c.v?"l":"r";if(!c[k]){c[k]=n;return true}c=c[k]}}
+
+function draw(){
+  const list=inList(root),target=new Map(),depth=new Map();
+  (function d(n,k){if(n){depth.set(n,k);d(n.l,k+1);d(n.r,k+1)}})(root,0);
+  const W=Math.max(300,list.length*40+30),H=Math.max(240,height(root)*68+20);
+  list.forEach((n,i)=>target.set(n.id,[(W-list.length*40)/2+i*40+20,depth.get(n)*68+36]));
+  const svg=$("svg");svg.setAttribute("width",W);svg.setAttribute("height",H);
+  const from=pos,start=performance.now(),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const NS="http://www.w3.org/2000/svg";
+  const mk=(t,a,p)=>{const x=document.createElementNS(NS,t);for(const k in a)x.setAttribute(k,a[k]);p.appendChild(x);return x};
+  svg.replaceChildren();
+  if(!root){mk("text",{x:W/2,y:H/2,"text-anchor":"middle",class:"side"},svg).textContent="Empty tree. Insert a value to create the root.";pos=target;stats(list);return}
+  const edges=[],nodes=[];
+  list.forEach(n=>["l","r"].forEach(k=>{if(n[k])edges.push([n,n[k],mk("line",{class:"edge"},svg),mk("text",{class:"side","text-anchor":"middle"},svg),k])}));
+  list.forEach(n=>{const g=mk("g",{class:"node","data-id":n.id},svg);mk("circle",{r:18},g);mk("text",{},g).textContent=n.v;g.onclick=()=>$("val").value=n.v;if(mode==="avl"){const b=bf(n);mk("text",{class:"bf"+(Math.abs(b)>1?" bad":""),y:-23},g).textContent=(b>0?"+":"")+b}nodes.push([n,g])});
+  const parent=new Map(edges.map(e=>[e[1].id,e[0].id]));
+  cancelAnimationFrame(frame);
+  (function step(now){
+    const t=still?1:Math.min(1,Math.max(0,(now-start)/300)),cur=new Map();
+    for(const [id,[x,y]] of target){const f=from.get(id)||from.get(parent.get(id))||[x,y];cur.set(id,[f[0]+(x-f[0])*t,f[1]+(y-f[1])*t])}
+    nodes.forEach(([n,g])=>g.setAttribute("transform",`translate(${cur.get(n.id)})`));
+    edges.forEach(([a,b,ln,tx,k])=>{const[x1,y1]=cur.get(a.id),[x2,y2]=cur.get(b.id);ln.setAttribute("x1",x1);ln.setAttribute("y1",y1);ln.setAttribute("x2",x2);ln.setAttribute("y2",y2);
+      tx.textContent=k.toUpperCase();tx.setAttribute("x",(x1+x2)/2+(k==="l"?-7:7));tx.setAttribute("y",(y1+y2)/2-2)});
+    pos=cur;if(t<1)frame=requestAnimationFrame(step)
+  })(start);
+  stats(list);
+}
+function stats(list){$("sN").textContent=list.length;$("sH").textContent=height(root);$("sL").textContent=list.filter(n=>!n.l&&!n.r).length;$("sB").textContent=Math.ceil(Math.log2(list.length+1))}
+
+async function insert(v){
+  showCode("insert");unmark();
+  if(inList(root).length>=MAX){say(`The tree is limited to ${MAX} nodes. Delete some or clear it.`);return}
+  let c=root,count=0;const path=[];
+  while(c){
+    mark(c,"visit");
+    if(v===c.v){line(6);say(`${v} is already in the tree, so nothing changes.`);await sleep();return}
+    const left=v<c.v;line(left?3:5);say(`${v} ${left?"<":">"} ${c.v}, so go ${left?"left":"right"}.`);count++;path.push(c);
+    await sleep();c=left?c.l:c.r;
+  }
+  plainInsert(v);draw();line(1);
+  const n=inList(root).find(x=>x.v===v);mark(n,"found");
+  say(count?`Empty spot found. Inserted ${v} after ${count} comparison${count>1?"s":""}.`:`Inserted ${v} as the root.`);
+  await sleep();
+  if(mode==="avl"){await rebalance(path);unmark();say(`${v} is inserted and every balance factor is -1, 0 or +1.`)}
+}
+async function search(v){
+  showCode("search");unmark();let c=root,k=0;
+  while(c){
+    k++;mark(c,"visit");
+    if(v===c.v){line(2);mark(c,"found");say(`Found ${v} after ${k} comparison${k>1?"s":""}.`);return c}
+    line(3);say(`${v} ${v<c.v?"<":">"} ${c.v}, so search the ${v<c.v?"left":"right"} subtree.`);
+    await sleep();c=v<c.v?c.l:c.r;
+  }
+  line(6);say(`${v} is not in the tree. Checked ${k} node${k===1?"":"s"}.`);return null;
+}
+async function remove(v){
+  showCode("delete");unmark();let p=null,c=root;const path=[];
+  while(c&&c.v!==v){mark(c,"visit");line(v<c.v?2:3);say(`Looking for ${v}: go ${v<c.v?"left":"right"} from ${c.v}.`);await sleep();path.push(c);p=c;c=v<c.v?c.l:c.r}
+  if(!c){line(1);say(`${v} is not in the tree, so there is nothing to delete.`);return}
+  mark(c,"remove");
+  if(c.l&&c.r){
+    line(7);say(`${v} has two children. Find the inorder successor: the smallest value on its right.`);await sleep();
+    path.push(c);let sp=c,s=c.r;mark(s,"visit");await sleep();
+    while(s.l){path.push(s);sp=s;s=s.l;line(8);mark(s,"visit");await sleep()}
+    mark(s,"found");line(9);say(`Successor is ${s.v}. Copy it over ${v}, then remove the old ${s.v}.`);await sleep();await sleep();
+    c.v=s.v;if(sp===c)sp.r=s.r;else sp.l=s.r;
+  }else{
+    const child=c.l||c.r;line(c.l?6:5);
+    say(child?`${v} has one child, so ${child.v} takes its place.`:`${v} is a leaf, so it is simply removed.`);await sleep();
+    if(!p)root=child;else if(p.l===c)p.l=child;else p.r=child;
+  }
+  draw();say(`Deleted ${v}. The ordering rule still holds.`);
+  if(mode==="avl"){await sleep();await rebalance(path);unmark();say(`Deleted ${v}. The tree is balanced.`)}
+}
+async function extreme(k){
+  showCode(k);unmark();if(!root){say("The tree is empty.");return}
+  const side=k==="min"?"l":"r";let c=root;
+  while(c[side]){mark(c,"visit");line(1);say(`Keep going ${side==="l"?"left":"right"} from ${c.v}.`);await sleep();c=c[side]}
+  mark(c,"found");line(2);say(`The ${k==="min"?"smallest":"largest"} value is ${c.v}.`);
+}
+async function traverse(k){
+  showCode(k);unmark();if(!root){say("The tree is empty.");return}
+  const order=[];
+  const dfs=n=>{if(!n)return;if(k==="pre")order.push(n);dfs(n.l);if(k==="in")order.push(n);dfs(n.r);if(k==="post")order.push(n)};
+  if(k==="level"){const q=[root];while(q.length){const n=q.shift();order.push(n);if(n.l)q.push(n.l);if(n.r)q.push(n.r)}}else dfs(root);
+  line({in:3,pre:2,post:4,level:4}[k]);
+  const rule={in:"Left, node, right",pre:"Node, left, right",post:"Left, right, node",level:"Top to bottom, left to right"}[k];
+  for(const n of order){mark(n,"found");const s=document.createElement("span");s.textContent=n.v;$("out").appendChild(s);say(`${rule}. Visiting ${n.v}.`);await sleep()}
+  say(`${NAMES[k]} complete. ${rule}.`+(k==="in"?" The output is sorted.":""));
+}
+function build(values){root=null;pos=new Map();values.forEach(v=>{if(mode==="avl")root=avlAdd(root,v);else plainInsert(v)});draw()}
+function levels(){const q=root?[root]:[],out=[];while(q.length){const n=q.shift();out.push(n.v);if(n.l)q.push(n.l);if(n.r)q.push(n.r)}return out}
+function setMode(m){
+  if(busy)return;mode=m;
+  $("mBST").setAttribute("aria-pressed",m==="bst");$("mAVL").setAttribute("aria-pressed",m==="avl");
+  $("rot").hidden=m!=="avl";document.querySelector('[data-op="balance"]').hidden=m==="avl";
+  build(levels());$("out").replaceChildren();showCode(m==="avl"?"avl":"insert");
+  say(m==="avl"?"AVL mode. The number above each node is its balance factor. Try a rotation demo.":"BST mode. Values stay where the ordering rule puts them, with no rebalancing.");
+}
+const DEMO={LL:[30,20,10],RR:[10,20,30],LR:[30,10,20],RL:[10,30,20]};
+function balance(){
+  const vals=inList(root).map(n=>n.v);
+  const b=a=>{if(!a.length)return null;const m=a.length>>1,n=make(a[m]);n.l=b(a.slice(0,m));n.r=b(a.slice(m+1));return n};
+  root=b(vals);pos=new Map();draw();say(`Rebuilt from the sorted values, taking the middle one as root each time. Height is now ${height(root)}.`);
+}
+function read(){
+  const parts=$("val").value.split(/[\s,]+/).filter(Boolean),nums=parts.map(Number);
+  if(!nums.length||nums.some(n=>!Number.isInteger(n)||Math.abs(n)>999)){say("Enter whole numbers from -999 to 999, separated by commas.");$("val").focus();return null}
+  return nums;
+}
+async function run(op){
+  if(busy)return;
+  let nums=null;if(["insert","search","delete"].includes(op)){nums=read();if(!nums)return}
+  busy=true;const btns=document.querySelectorAll("button");btns.forEach(b=>b.disabled=true);$("out").replaceChildren();
+  try{
+    if(op==="insert"){for(const v of nums)await insert(v);$("val").value=""}
+    else if(op==="search")await search(nums[0]);
+    else if(op==="delete")await remove(nums[0]);
+    else if(op==="min"||op==="max")await extreme(op);
+    else if(["in","pre","post","level"].includes(op))await traverse(op);
+    else if(op==="balance")balance();
+    else if(DEMO[op]){build([]);for(const v of DEMO[op])await insert(v);say(`${op} demo complete. Inserted ${DEMO[op].join(", ")}, and 20 ended up as the root.`)}
+    else if(op==="clear"){build([]);say("Tree cleared.")}
+    else if(op==="skew"){build([10,20,30,40,50,60,70]);say(mode==="avl"?"The same sorted values in an AVL tree: rotations keep it to 3 levels.":"Values inserted in sorted order form a chain. Searching it is as slow as searching a list.")}
+    else if(op==="random"){const s=new Set();while(s.size<11)s.add(1+Math.floor(Math.random()*99));build([...s]);say("New random tree built.")}
+  }finally{busy=false;btns.forEach(b=>b.disabled=false)}
+}
+$("form").addEventListener("submit",e=>{e.preventDefault();run("insert")});
+document.querySelectorAll("button[data-op]").forEach(b=>{if(b.type!=="submit"||!b.closest("form"))b.addEventListener("click",()=>run(b.dataset.op))});
+document.querySelectorAll("button:not(form button)").forEach(b=>b.type="button");
+function still(svg,t){
+  const list=inList(t),d=new Map(),at=new Map();(function f(n,k){if(n){d.set(n,k);f(n.l,k+1);f(n.r,k+1)}})(t,0);
+  const W=list.length*34+10;svg.setAttribute("width",W);svg.setAttribute("height",height(t)*52+10);svg.replaceChildren();
+  const mk=(tag,a)=>{const x=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in a)x.setAttribute(k,a[k]);svg.appendChild(x);return x};
+  list.forEach((n,i)=>at.set(n,[i*34+22,d.get(n)*52+22]));
+  list.forEach(n=>[n.l,n.r].forEach(c=>{if(c){const[a,b]=at.get(n),[x,y]=at.get(c);mk("line",{class:"edge",x1:a,y1:b,x2:x,y2:y})}}));
+  list.forEach(n=>{const[x,y]=at.get(n),g=mk("g",{class:"node",transform:`translate(${x},${y})`});g.innerHTML=`<circle r="16"></circle><text>${n.v}</text>`});
+}
+function compare(){
+  const vals=$("cmp").value.split(/[\s,]+/).filter(Boolean).map(Number);
+  if(!vals.length||vals.length>20||vals.some(n=>!Number.isInteger(n)||Math.abs(n)>999)){$("cmpErr").textContent="Enter 1 to 20 whole numbers from -999 to 999.";return}
+  $("cmpErr").textContent="";
+  let b=null,a=null;
+  vals.forEach(v=>{a=avlAdd(a,v);if(!b){b=make(v);return}let c=b;while(v!==c.v){const k=v<c.v?"l":"r";if(!c[k]){c[k]=make(v);break}c=c[k]}});
+  still($("sb"),b);still($("sa"),a);$("hB").textContent=height(b);$("hA").textContent=height(a);
+}
+$("mBST").onclick=()=>setMode("bst");$("mAVL").onclick=()=>setMode("avl");
+$("cmpGo").onclick=compare;$("cmp").onkeydown=e=>{if(e.key==="Enter")compare()};
+compare();
+showCode("insert");build([50,30,70,20,40,60,80,35,65]);
+say("This sample tree is ready. Type a value and press Insert, Search or Delete.");
+</script>
+</body>
+</html>
